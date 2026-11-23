@@ -98,6 +98,23 @@ A speed-up counts only if screens and behaviour match stock: screenshots on the 
 page, quick settings; status bar masked), cache files compared, a behaviour pass (sort, list view, filter). The one
 accepted difference is the cached-tile variant described above. See [METHODOLOGY](docs/METHODOLOGY.md).
 
+## Companion mod: Native in-book AI assistant
+
+`kppfast` speeds up the Library and fixes cross-page text selection in the reader, without touching Amazon's Java reader
+code. If you also want contextual AI explanations directly inside the stock reader on the same **Kindle Oasis 3
+(firmware 5.18.2)**, check out the sibling project
+**[kindle-oasis-native-reader-ai](https://github.com/Lemelson/kindle-oasis-native-reader-ai)**:
+
+[![Kindle Oasis Native Reader AI — Contextual AI inside the stock Kindle Oasis reader](https://raw.githubusercontent.com/Lemelson/kindle-oasis-native-reader-ai/main/docs/img/reader-ai-preview.svg)](https://github.com/Lemelson/kindle-oasis-native-reader-ai)
+
+- **In-place AI inside the stock reader:** replaces the `Note` button in the text-selection toolbar with `AI` (and
+  brings Kindle's native Translation button into the main toolbar).
+- **Context-aware card:** opens an embedded smart-card with `Explain`, `Words`, `Wiki`, `Why`, and `Deep` modes backed
+  by Gemini / OpenRouter, using surrounding book context without leaving the page or switching to KOReader.
+- **Compatible with `kppfast`:** modifies reader JARs separately from `kppfast`'s `LD_PRELOAD` layer, so both projects
+  run side by side on the same Kindle Oasis 3 (FW 5.18.2) — and `kppfast`'s cross-page selection fix makes selecting
+  multi-page passages for `AI` work reliably.
+
 ## Amazon services and telemetry
 
 Nothing here touches DRM, licensing, registration, purchases, sync or the network. Two switches change what the app
