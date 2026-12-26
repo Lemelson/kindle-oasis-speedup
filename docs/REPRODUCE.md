@@ -57,6 +57,12 @@ gcc works if you pass `-march=armv7-a -mfpu=neon -mfloat-abi=hard -nostdlib` and
 `libc.so.6`/`libpthread.so.0` (see `scripts/build-in-container.sh` for the exact flags per library);
 check with `readelf -V` that no `GLIBC_` version above 2.20 is referenced.
 
+**Apple Silicon.** With a legacy Docker builder and an arm64 base image in the cache, a build can
+leave a local `kppbuild` image for the wrong architecture. A later ARMv7 run may report a pull error.
+Check `docker image inspect kppbuild --format '{{.Os}}/{{.Architecture}}'`. Expect `linux/arm`.
+If it says `linux/arm64`, use a builder with Buildx support to build the ARMv7 image under a fresh
+tag, or set `KPP_IMAGE` to an existing ARMv7 compiler image. The build script reuses a local tag.
+
 ### 4. Install the starter configuration
 
 For a **first install** only. Read the [upgrade notes](../install/README.md#existing-installations) if kppfast is already present. The installer changes one line in the startup job. It checks the firmware build and accepts only known stock or kppfast job hashes.
