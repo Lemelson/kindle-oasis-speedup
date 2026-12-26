@@ -27,11 +27,12 @@ so libkppdb.so $CF -marm -D_FILE_OFFSET_BITS=32 -fvisibility=default -fno-delete
 for n in kpplog kppcc kppio; do
   so lib$n.so $CF -marm -D_FILE_OFFSET_BITS=32 -Wno-unused-result -I$S/$n $S/$n/$n.c $K/libc.so.6 $K/libpthread.so.0 $DL -Wl,--hash-style=both
 done
-so libkppgrip.so $CF -fvisibility=default $S/kppgrip/kppgrip.c $K/libc.so.6 $K/libpthread.so.0 $STUB -Wl,-z,now
+so libkppgrip.so $CF -DKPPGRIP_EVENT_WAIT -fvisibility=default $S/kppgrip/kppgrip.c $K/libc.so.6 $K/libpthread.so.0 $STUB -Wl,-z,now
 so libkppprof.so $CF -D_FILE_OFFSET_BITS=32 $S/kppprof/kppprof.c $K/libc.so.6 $K/libpthread.so.0
 gcc -O2 -static -march=armv7-a -mfpu=neon -mfloat-abi=hard -Wall -Wno-unused-result -o $O/kinject /src/bench/kinject.c && strip $O/kinject
+for t in kppwake xrotfix; do gcc -O2 -static -march=armv7-a -mfpu=neon -mfloat-abi=hard -Wall -Wextra -o $O/$t $S/$t/$t.c && strip $O/$t; done
 echo "== kinject (static) $(stat -c %s $O/kinject) bytes"
-(cd $O && sha256sum lib*.so kinject > SHA256SUMS)
+(cd $O && sha256sum lib*.so kinject kppwake xrotfix > SHA256SUMS)
 }
 
 build_tests() {  # test helpers use the container's glibc and never go to the device

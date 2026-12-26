@@ -4,6 +4,7 @@
 for i in 1 2 3 4; do
   st=$(lipc-get-prop com.lab126.powerd state 2>/dev/null)
   case "$st" in active) echo "wake: state=active"; exit 0 ;; esac
+  [ -e "$0" ] || exit 1      # library-check.sh has left and taken this script with it: do not press for nobody
   echo "wake: state=$st, pressing power"
   powerd_test -p >/dev/null 2>&1
   sleep 4

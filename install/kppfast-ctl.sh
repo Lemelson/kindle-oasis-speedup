@@ -24,7 +24,8 @@ case "$1" in
   restart) restart_kpp; kf_log "restarted"; exit 0 ;;
   nftd) case "$2" in on) touch /var/local/DISABLE_NATIVE_THREAD_FREEZE_DETECTION ;; off) rm -f /var/local/DISABLE_NATIVE_THREAD_FREEZE_DETECTION ;; *) echo "nftd on|off"; exit 2 ;; esac
         R=1; [ "$3" = --no-restart ] && R=0 ;;
-  set) case "$2" in KPP[A-Z0-9_]*=*) k=${2%%=*}; grep -v "^$k=" $D/env > $D/env.tmp 2>/dev/null; echo "$2" >> $D/env.tmp; mv -f $D/env.tmp $D/env ;; *) echo "set KPPxxx=value"; exit 2 ;; esac ;;
+  set) case "${2%%=*}" in *[!A-Z0-9_]*) echo "set KPPxxx=value"; exit 2 ;; esac
+       case "$2" in KPP*=*) k=${2%%=*}; grep -v "^$k=" $D/env > $D/env.tmp 2>/dev/null; echo "$2" >> $D/env.tmp; mv -f $D/env.tmp $D/env ;; *) echo "set KPPxxx=value"; exit 2 ;; esac ;;
   unset) grep -v "^$2=" $D/env > $D/env.tmp 2>/dev/null; mv -f $D/env.tmp $D/env ;;
   status) exec sh $D/check.sh ;;
   *) sed -n '2,13p' "$0"; exit 2 ;;

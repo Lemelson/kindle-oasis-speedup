@@ -6,15 +6,17 @@
  * then drops the finger's motion AND its release (no "Sending button 1 up"), KUX never sees the end of the touch,
  * the selection stops following and no selection bar appears until the next touch ("hang").
  *
- * This library (v1, the version measured on the device) wraps GTK's event handler (gdk_event_handler_set): on the
- * GestureEngine long-press (GDK button 9) it saves the touch device's grip-suppression property and sets it to 0;
- * on the finger lift (button 1 release) or after KPPGRIP_MAX_MS (default 30 s) it writes the saved value back.
- * Known limits (fixed in kppgrip-v2-experimental.c, which however failed its device test): reacts to any long-press,
- * not only in the reader; a crash mid-gesture leaves the property at 0 until the next start.
+ * This library wraps GTK's event handler (gdk_event_handler_set): on the GestureEngine long-press (GDK button 9) it
+ * saves the touch device's grip-suppression property and sets it to 0; on the finger lift (button 1 release) or after
+ * KPPGRIP_MAX_MS (default 30 s) it writes the saved value back.
+ * The project build defines KPPGRIP_EVENT_WAIT. Omitting it reproduces the polling control for the November tests.
+ * Known limits, as in v1 (measured on the device): reacts to any long-press, not only in the reader; a crash
+ * mid-gesture leaves the property at 0 until the system writes it again.
  * Env: KPPGRIP=1 enables (default off), KPPGRIP_LOG=path, KPPGRIP_MAX_MS. Kill switch /mnt/us/DISABLE_KPPFAST.
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,8 +35,12 @@ static int on = -1, maxms = 30000; static FILE *lg;
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static Display *dpy; static int devid = -1; static Atom prop, ptype; static int pformat;
 static int saved = -1;           /* value before we switched it off; -1 = not switched */
+#ifdef KPPGRIP_EVENT_WAIT
+static struct timespec deadline; /* CLOCK_MONOTONIC, valid while saved >= 0 */
+static pthread_cond_t cv;        /* a selection has begun; set up before the watchdog starts */
+#else
 static double off_since;
-
+#endif
 /* libX11 / libXi entry points, resolved lazily */
 static Display *(*pXOpenDisplay)(const char *);
 static Atom (*pXInternAtom)(Display *, const char *, int);
@@ -97,9 +103,22 @@ static void restore_locked(const char *why) {
 }
 static void *watchdog(void *a) {
   (void)a;
+#ifdef KPPGRIP_EVENT_WAIT
+  /* sleeps without a timer while nothing is switched off; after a finger lift it wakes once more, at the old deadline.
+   * dl is a private copy: glibc reads abstime after it has released mu, while the UI thread may be writing deadline.
+   * The verdict comes from the wait itself, not from a second look at the clock: no spinning if the clocks disagree
+   * (libkppfs interposes clock_gettime). dl != deadline = another selection has begun meanwhile. */
+  pthread_mutex_lock(&mu);
+  for (;;) {
+    while (saved < 0) pthread_cond_wait(&cv, &mu);
+    struct timespec dl = deadline;
+    if (pthread_cond_timedwait(&cv, &mu, &dl) == ETIMEDOUT && saved >= 0 && dl.tv_sec == deadline.tv_sec && dl.tv_nsec == deadline.tv_nsec) restore_locked("timeout");
+  }
+#else
   for (;;) { usleep(500000); pthread_mutex_lock(&mu);
     if (saved >= 0 && now_ms() - off_since > maxms) restore_locked("timeout");
     pthread_mutex_unlock(&mu); }
+#endif
   return NULL;
 }
 static void on_selection_json(const char *v) {
@@ -111,8 +130,18 @@ static void on_selection_json(const char *v) {
   if (x_ready()) {
     if (start && saved < 0) {
       int cur = get_val();
+#ifdef KPPGRIP_EVENT_WAIT
+      if (cur > 0) { saved = cur; clock_gettime(CLOCK_MONOTONIC, &deadline);
+        deadline.tv_sec += maxms / 1000; deadline.tv_nsec += maxms % 1000 * 1000000L;
+        if (deadline.tv_nsec >= 1000000000L) { deadline.tv_sec++; deadline.tv_nsec -= 1000000000L; }
+        set_val(0); logf_("selection %s: grip off (was %d)", "started", cur);
+        static int wd; if (wd) pthread_cond_signal(&cv); else { pthread_t t; pthread_attr_t at; pthread_condattr_t ca;
+          pthread_condattr_init(&ca); pthread_condattr_setclock(&ca, CLOCK_MONOTONIC); pthread_cond_init(&cv, &ca);
+          pthread_attr_init(&at); pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+#else
       if (cur > 0) { saved = cur; off_since = now_ms(); set_val(0); logf_("selection %s: grip off (was %d)", "started", cur);
         static int wd; if (!wd) { pthread_t t; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+#endif
           if (pthread_create(&t, &at, watchdog, NULL) == 0) wd = 1; } }
     } else if (end) restore_locked(strstr(v, "stabilized") ? "stabilized" : "finalized");
   }

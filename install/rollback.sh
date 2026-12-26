@@ -37,6 +37,8 @@ elif [ "$ST" = stock ]; then
 else
   kf_log "WARNING: job file unknown ($(sha256_of $KF_CONF)); not touching it"
 fi
+for _p in $(pidof kppwake); do kill $_p; done
+kf_log "reboot to finish: until then a running Xorg keeps the xrotfix change and storage keeps the larger read-ahead"
 if [ $KEEP = 0 ] && [ "$(conf_state)" = stock ]; then
   cp "$KF_DIR/launch.log" "$KF_BACKUPS/kppfast-launch.log.$TS" 2>/dev/null
   rm -rf "$KF_DIR" && kf_log "removed $KF_DIR (launch.log saved to $KF_BACKUPS)"

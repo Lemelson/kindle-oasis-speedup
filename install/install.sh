@@ -36,7 +36,7 @@ ls "$P"/lib/*.so >/dev/null 2>&1 || kf_fail "no libraries in $P/lib"
 ST="$(conf_state)"
 kf_log "kppmainapp.conf: $ST ($(sha256_of $KF_CONF))"
 [ "$ST" = unknown ] && kf_fail "$KF_CONF is neither the stock 5.18.2 job nor the kppfast one; not touching it"
-_need="$(du -sk "$P/lib" | awk '{ print $1 + 64 }')"; _have="$(free_kb /var/local)"
+_need="$(du -sk "$P/lib" "$P/bin" 2>/dev/null | awk '{ n += $1 } END { print n + 64 }')"; _have="$(free_kb /var/local)"
 [ -n "$_have" ] && [ "$_have" -gt "$_need" ] || kf_fail "not enough space on /var/local (${_have:-?} KB free, need $_need KB)"
 
 # 3. /var/local/kppfast (no rootfs involved)
@@ -45,8 +45,15 @@ rm -f "$KF_DIR"/lib.new/*
 cp "$P"/lib/*.so "$P/lib/SHA256SUMS" "$KF_DIR/lib.new/" || kf_fail "copy of libraries failed"
 ( cd "$KF_DIR/lib.new" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ) || kf_fail "copied libraries do not verify"
 chmod 0644 "$KF_DIR"/lib.new/*
+# optional helpers (kppwake, xrotfix), staged before anything is replaced: launch.sh checks them against bin/SHA256SUMS before each use
+rm -rf "$KF_DIR/bin.new"
+if [ -f "$P/bin/SHA256SUMS" ]; then
+  mkdir -p "$KF_DIR/bin.new" && cp "$P"/bin/* "$KF_DIR/bin.new/" && chmod 0755 "$KF_DIR"/bin.new/* || kf_fail "copy of helpers failed"
+  ( cd "$KF_DIR/bin.new" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ) || kf_fail "copied helpers do not verify"
+fi
 rm -rf "$KF_DIR/lib.old"; [ -d "$KF_DIR/lib" ] && mv "$KF_DIR/lib" "$KF_DIR/lib.old"
 mv "$KF_DIR/lib.new" "$KF_DIR/lib" && rm -rf "$KF_DIR/lib.old"
+[ -d "$KF_DIR/bin.new" ] && { rm -rf "$KF_DIR/bin"; mv "$KF_DIR/bin.new" "$KF_DIR/bin" || kf_fail "helpers not installed"; }
 for f in launch.sh kppfast-lib.sh kppfast-ctl.sh rollback.sh check.sh; do
   cp "$P/$f" "$KF_DIR/$f.new" && chmod 0755 "$KF_DIR/$f.new" && mv -f "$KF_DIR/$f.new" "$KF_DIR/$f" || kf_fail "copy of $f failed"
   [ "$(sha256_of "$KF_DIR/$f")" = "$(sha256_of "$P/$f")" ] || kf_fail "$KF_DIR/$f does not verify"

@@ -3,12 +3,12 @@
    python3 summarize.py RUN_DIR [RUN_DIR2]   (two dirs: also prints B vs A median deltas)
    --skip N  drop the first N turns of every phase (default 0)  --json  machine-readable"""
 import json, statistics as st, sys, os
+import validate
 
 def load(d):
-    rows = [json.loads(l) for l in open(os.path.join(d, 'turns.jsonl')) if l.strip()]
-    for r in rows:
-        rep, ph, i = r['label'].split(':'); r['rep'], r['phase'], r['i'] = rep, ph, int(i)
-    return rows
+    rows = validate.records(d)[0]      # without the lines that are cut off; validate.brief() below reports those
+    for (rep, ph, i), r in rows.items(): r['rep'], r['phase'], r['i'] = rep, ph, i
+    return list(rows.values())
 
 METRICS = [('settle_ms', 'settle ms'), ('main_ticks', 'main tk'), ('js_ticks', 'JS tk'), ('proc_ticks', 'proc tk'),
            ('x_ticks', 'X tk'), ('sys_busy_ticks', 'sys tk'), ('main_ns', 'main ms(ns)'), ('js_ns', 'JS ms(ns)'), ('last_irq_ms', 'irq-last ms')]
@@ -42,6 +42,7 @@ def summarise(rows, skip):
 
 def show(d, s):
     print(f"\n== {d}")
+    if validate.brief(d): print(f"   {validate.brief(d)}")
     names = {'open': 'open Library', 'fwd1': 'forward, first visit', 'fwd2': 'forward, revisit', 'back': 'back (revisit)'}
     for ph, m in s.items():
         print(f"-- {names[ph]}  (reps {','.join(m['reps'])}; timeouts {m['timeouts']}, no-activity {m['noop']})")
@@ -54,6 +55,8 @@ def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     skip = 0
     if '--skip' in sys.argv: skip = int(sys.argv[sys.argv.index('--skip') + 1]); a = [x for x in a if x != str(skip)]
+    for d in a:
+        if not os.path.isdir(d): print(f"no such run: {d}"); sys.exit(2)
     res = [(d, summarise(load(d), skip)) for d in a]
     if '--json' in sys.argv: print(json.dumps({d: s for d, s in res}, indent=1)); return
     for d, s in res: show(d, s)

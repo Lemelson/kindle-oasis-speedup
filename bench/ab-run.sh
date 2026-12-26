@@ -35,11 +35,11 @@ sh /var/local/kpp2/wake.sh
 sh /var/local/kpp2/dismiss-error.sh
 sh /var/local/kpp2/wake.sh
 X'
-  KEEP_AWAKE=1 PRE_RESTART=/var/local/kpp2/prerestart.sh POST_RESTART=/var/local/kpp2/postrestart.sh MAXCRASH=99 sh run-bench.sh "$LBL" ${REPS:-2} ${TURNS:-20} > "$LOG" 2>&1; tail -14 "$LOG"
-  # abort if the turns did nothing (screen asleep, dialog, wrong coordinates)
-  D=$(sed -n 's/^results: //p' "$LOG"); n=$(grep -c '"main_ticks":0,' "$D/turns.jsonl" 2>/dev/null); t=$(grep -c . "$D/turns.jsonl" 2>/dev/null)
-  echo "check $LBL: ${n:-?} of ${t:-?} turns without main-thread activity"
-  [ -n "$t" ] && [ "$t" -gt 0 ] && [ "$n" -lt $((t/2)) ] || { echo "ABORT: turns not registering"; break; }
+  KEEP_AWAKE=1 PRE_RESTART=/var/local/kpp2/prerestart.sh POST_RESTART=/var/local/kpp2/postrestart.sh MAXCRASH=99 sh run-bench.sh "$LBL" ${REPS:-2} ${TURNS:-20} > "$LOG" 2>&1; rc=$?; tail -14 "$LOG"
+  # every phase has to count (validate.py); "half of all turns did something" let a run with 14 dead turns of 20 pass
+  case $rc in 0) bad=0 ;; 5) bad=$((${bad:-0}+1)); echo "NOT VALID: $LBL, measure it again"; [ $bad -lt 2 ] || { echo "ABORT: two runs in a row"; break; } ;;
+    *) echo "ABORT: $LBL ended with $rc"; break ;; esac
 done
 ssh $H 'mkdir -p /mnt/us/kpp2/crash-reports; for f in /mnt/us/documents/KPPMainAppV2_*; do [ -e "$f" ] && mv "$f" /mnt/us/kpp2/crash-reports/ && echo "moved crash report out of the library: $f"; done; sh /var/local/kpp2/keepawake.sh >/dev/null'
-sh "$(dirname "$0")/device-baseline.sh" | sed 's/^/baseline: /'; echo 'config reset to baseline (takes effect at the next KPPMainApp start; device-baseline.sh --restart to apply now)'
+if sh ./device-baseline.sh > "$LOG" 2>&1; then r='config reset to baseline (takes effect at the next KPPMainApp start; device-baseline.sh --restart to apply now)'; else r="NOT RESET: device-baseline.sh ended with $?, the last mode may still be configured"; fi
+sed 's/^/baseline: /' "$LOG"; echo "$r"
