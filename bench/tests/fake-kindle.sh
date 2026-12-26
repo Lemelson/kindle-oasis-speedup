@@ -25,7 +25,8 @@ intact() { for f in $COUNTERS; do [ ! -e "$KB_ROOT/$f" ] && [ ! -e "$S/shadow/${
 shadow() { for f in $COUNTERS; do cp "$KB_ROOT/$f" "$S/shadow/" 2>/dev/null || rm -f "$S/shadow/${f##*/}"; done; }
 # the processes that really run from the folder of library-check.sh, in the /proc of this Kindle; again and again while the check asks for them
 procs() {
-  now=$(ps -axo pid=,command= | awk -v d="$KB_ROOT/var/local/kpp2/library-check-" 'index($0, d) && !/awk -v d=/')
+  # Keep the search string out of argv so that ps cannot find this awk itself.
+  now=$(ps -axo pid=,command= | MOCK_PREFIX="$KB_ROOT/var/local/kpp2/library-check-" awk 'index($0, ENVIRON["MOCK_PREFIX"])')
   echo "$now" | while read -r p x; do [ -n "$p" ] || continue; mkdir -p "$KB_ROOT/proc/$p"; : > "$KB_ROOT/proc/$p/real"; printf '%s' "$x" > "$KB_ROOT/proc/$p/cmdline"; done
   for d in "$KB_ROOT"/proc/*/real; do p=${d%/real}; p=${p##*/}; echo "$now" | grep -q "^ *$p " || rm -rf "$KB_ROOT/proc/$p"; done
 }
@@ -110,21 +111,35 @@ kinject)
   esac ;;
 ssh)
   while [ "$1" = -o ]; do shift 2; done; echo "$1" >> "$S/hosts"; shift; c="$*"; echo "$c" | head -1 >> "$S/ssh"
-  [ ! -e "$S/down" ] || exit 255; look=
+  [ ! -e "$S/down" ] || exit 255; look=; watching=$S/watch.$$
+  stop_monitor() {
+    [ -n "$look" ] || return 0
+    rm -f "$watching"
+    wait "$look" 2>/dev/null
+    look=
+    for marker in "$KB_ROOT"/proc/*/real; do
+      [ ! -f "$marker" ] || rm -rf "${marker%/real}"
+    done
+  }
   case "$c" in
   *"for j in lab126_gui"*)
     # Parse the actual SSH argument. Checking the host file alone misses lost quotes inside it.
     sh -n -c "$c" || exit 2
     [ ! -e "$S/slow_health" ] || { : > "$S/reached"; /bin/sleep 3; }; [ ! -e "$S/down_after_health" ] || : > "$S/down"
     [ ! -e "$S/unhealthy" ] || { echo "JOB pillow: pillow stop/waiting"; exit 1; }; echo "battery=80% charging=0"; exit 0 ;;
-  *"/library-[c]heck-"*) procs; ( while :; do /bin/sleep 0.3; procs; done ) >/dev/null 2>&1 & look=$! ;;
+  *"/library-[c]heck-"*)
+    procs
+    # library-check ignores TERM during cleanup. Its children inherit that, so
+    # a signal alone cannot end this loop. Also stop if the SSH wrapper dies.
+    : > "$watching" || exit 1
+    ( while /bin/sleep 0.3 && [ -f "$watching" ] && kill -0 "$$" 2>/dev/null; do procs; done ) >/dev/null 2>&1 & look=$! ;;
   *"scp"*|*"chmod"*|*"mkdir"*) ;;
   *kpp-bench.sh*) [ ! -e "$S/lost_line" ] || { : > "$S/down"; exit 255; } ;;
   esac
   case "$c" in *"kill \$p"*) ;; *) PATH=$KB_ROOT/bin:$PATH ;; esac
   # Ctrl-C ends ssh at once but does not reach the Kindle: a process group of its own there
-  o=$(mktemp); trap '[ -z "$look" ] || kill $look; rm -f "$o"; exit 255' INT TERM; perl -e 'setpgrp(0, 0); exec @ARGV' sh -c "$(printf '%s\n' "$c" | sed "s#/tmp/#$KB_ROOT/tmp/#g; s#/var/local/#$KB_ROOT/var/local/#g; s#/mnt/us/#$KB_ROOT/mnt/us/#g; s#/proc/#$KB_ROOT/proc/#g")" > "$o" & wait $!; r=$?
-  [ -z "$look" ] || { kill $look 2>/dev/null; rm -rf $(ls -d "$KB_ROOT"/proc/*/real 2>/dev/null | sed 's#/real$##'); }
+  o=$(mktemp); trap 'stop_monitor; rm -f "$o"; exit 255' INT TERM; perl -e 'setpgrp(0, 0); exec @ARGV' sh -c "$(printf '%s\n' "$c" | sed "s#/tmp/#$KB_ROOT/tmp/#g; s#/var/local/#$KB_ROOT/var/local/#g; s#/mnt/us/#$KB_ROOT/mnt/us/#g; s#/proc/#$KB_ROOT/proc/#g")" > "$o" & wait $!; r=$?
+  stop_monitor
   case "$c" in *kpp-bench.sh*) [ ! -e "$S/down_after_run" ] || : > "$S/down" ;; esac
   sed "s#$KB_ROOT##g" "$o"; rm -f "$o"; exit $r ;;
 scp)

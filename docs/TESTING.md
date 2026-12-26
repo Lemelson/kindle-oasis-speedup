@@ -13,6 +13,8 @@ Run these from the repository root. The first three checks need no connection to
 | `sh tests/startup/selftest.sh test` | Compares current launcher and cache behavior with the reference copies in [before](../tests/startup/before/) | Local ARM compiler and firmware images. Set `KPP_IMAGE` and `KPP_ROOTFS`. The script never pulls them. |
 | `python3 -B bench/validate.py runs/kpp-bench-*` | Examines locally captured runs, with a reason for each rejection | Existing results. Private run archives are excluded from Git. |
 
+The host suite simulates interrupted connections. In the first version, a simulated SSH process could inherit an ignored termination signal and continue scanning the host process list. The wrapper now removes a stop marker and waits for its monitor to exit before returning. The interruption tests check for leftover processes.
+
 The optional historical replay in the first two checks requires the original archive. A fresh checkout runs the synthetic cases. The [ARM build](REPRODUCE.md#3-build) has separate library tests. Its gesture suite exercises the experimental v2 implementation. It does not qualify the shipping gesture handler.
 
 ### December verification notes

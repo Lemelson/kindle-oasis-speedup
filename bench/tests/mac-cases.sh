@@ -57,7 +57,15 @@ print(f"ended {time.time() - t:.0f} s after the signal"); sys.exit(rc if time.ti
 PY
 rc=$?; [ $rc = 130 ] || fail "exit $rc: $(tail -3 "$T/log")"; }
 stopped() { free; [ "$(grep -c ':fwd1:' "$S/actions")" -le 4 ] || fail "$(grep -c ':fwd1:' "$S/actions") turns: went on"; [ "$(cat "$S/saver")" = 1 ] || fail "screen saver not put back"; gone; }
-gone() { free; running && fail "still running on the Kindle"; ls -d "$KB_ROOT"/var/local/kpp2/library-check-* 2>/dev/null && fail "it could still start something"; }
+gone() {
+  free
+  running && fail "still running on the Kindle"
+  ls -d "$KB_ROOT"/var/local/kpp2/library-check-* 2>/dev/null && fail "it could still start something"
+  # A simulated SSH monitor must be gone before the next case removes its temporary device.
+  if ps -axo command= | MOCK_SSH="$T/mac/ssh " awk 'index($0, ENVIRON["MOCK_SSH"]) { found=1 } END { exit !found }'; then
+    fail "a simulated SSH process is still running"
+  fi
+}
 p2() {
 begin "Ctrl-C in the middle: stopped on the Kindle first, then the lock"; event 'r1:fwd1:3 sleep'; echo 1 > "$S/saver"; signalled SIGINT group "$S/reached" sh "$HERE/library-check.sh" fast; stopped
 begin "TERM for library-check.sh alone"; event 'r1:fwd1:3 sleep'; echo 1 > "$S/saver"; signalled SIGTERM one "$S/reached" sh "$HERE/library-check.sh" fast; stopped

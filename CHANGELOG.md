@@ -29,6 +29,7 @@
 ### Testing and corrections
 
 - [Development lab](docs/TESTING.md#lab-results) — faster repeat builds, paired emulator screens, isolated ARM and Java checks, virtual time, safer on-device trials and faster stall diagnosis.
+- [Mac test cleanup](bench/tests/mac-cases.sh) — interrupted mock SSH sessions now stop and reap their process monitors. A regression check catches monitors that outlive their test. This change affects the simulator only.
 - [November recheck](docs/RESULTS.md#december-recheck) — applied the stricter validator to archived Library runs. Kept the original study with its measurement definition.
 - [Rejected experiments](docs/DEVICE-TESTS.md#limits-and-rejected-changes) — removed an invalid Sort comparison, dropped a shape cache that could crash the app and kept refreshes that prevent stale pixels. No confirmed acceleration of a complete reboot.
 
