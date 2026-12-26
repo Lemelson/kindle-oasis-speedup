@@ -15,6 +15,14 @@ Run these from the repository root. The first three checks need no connection to
 
 The optional historical replay in the first two checks requires the original archive. A fresh checkout runs the synthetic cases. The [ARM build](REPRODUCE.md#3-build) has separate library tests. Its gesture suite exercises the experimental v2 implementation. It does not qualify the shipping gesture handler.
 
+### December verification notes
+
+A separate test on the 5.18.2 userland with GDK and an X server exercised the shipping handler. It delivered 100 button events, restored edge protection on release and timeout, and counted zero worker wake-ups during five idle seconds (ten with the original). With a full set of preload libraries the simulation passed 62 checks. In isolated timeout stress runs, the scheduler sometimes recorded 14–15 voluntary context switches for six timeouts against a limit of 13. The direct counter still recorded seven timed waits and no idle polling. Two repeats pinned to one CPU passed the switch limit. This is a scheduling-sensitive check.
+
+The optional I/O profiler uses a bounded lock. In a six-thread stress test on a six-core emulation host it sometimes skipped diagnostic accounting under contention. The content digests matched. The full ARM build with the test container pinned to two CPUs (Docker `--cpuset-cpus 0,1` on this host) passed all three suites with no dropped counts. Treat runs with dropped counters as incomplete. The profiler is absent from the starter and measured configurations.
+
+We also tested the starter payload in a disposable firmware container. Corrupting one helper stopped installation before the job file changed. A clean install registered both libraries and both helpers. Reinstalling preserved a manually disabled input helper. Rollback restored the original job byte for byte. The container used a writable filesystem with a stand-in for the remount command. This checks the installer logic without testing a real root remount or reboot.
+
 ### Measure the current installation
 
 Use a dedicated, awake test unit on Home or Library with Wi-Fi, enough books for the whole run and no other operator. This **restarts the interface**, keeps it awake while measuring and sends taps and page keys. Close any book first. A full run needs at least 21 Library pages.

@@ -14,14 +14,14 @@ The first three sections cover code in this repository. The second half records 
 
 With Wi-Fi off the kernel lowered LPDDR3 from 521 to 24 MHz roughly 2–3 seconds after activity stopped. A button press then left the processor working against slow memory until the next E Ink update. [kppwake](../src/kppwake/kppwake.c) listens for touch, key and cover input and re-arms the existing bus-frequency driver. It leaves the driver's idle timer in charge. For a long job it checks CPU load after 2.5 seconds and can extend the boost for up to 30 seconds after input.
 
-We alternated the helper off and on in balanced order (A B B A), with 7 or 12 seconds between actions. The table reports **medians from input to the last display interrupt**. A missing response has no latency. We give the attempts and exclusions so it cannot disappear into the median.
+We alternated the helper off and on in balanced order (A B B A), with 7 or 12 seconds between actions. The table reports **medians from input to the last display interrupt**. Attempts with no recorded display interrupt are listed separately and excluded from the medians.
 
 | Action | Helper off | Helper on | Attempts per setting |
 |---|---:|---:|---|
 | Turn a page in a book | 818 ms | 534 ms | 10 |
-| Open the reader toolbar | 901 ms | 601 ms | 6, one missed response with helper off |
+| Open the reader toolbar | 901 ms | 601 ms | 6, one missing interrupt with helper off |
 | Highlight a word | 1,180 ms | 755 ms | 5 |
-| Turn a Library page | 919 ms | 730 ms | 8, one missed response with helper off |
+| Turn a Library page | 919 ms | 730 ms | 8, one missing interrupt with helper off |
 
 The memory clock was already high in some control trials. The test captures the experience of pausing to read. Continuous tapping or a Wi-Fi connection can keep memory fast on its own. One clock check saw a return to 24 MHz after four seconds with the helper and two without it. The effect on battery life is unknown.
 
@@ -125,14 +125,14 @@ Another experiment skipped redundant Library counts for telemetry. Over eight se
 
 The personal sync bridge moved its normal pass from Python to Rust, with a Python fallback. A connected pass used about 0.72 CPU seconds versus 6.9. The catalog could acknowledge a reordered list while retaining the old order, causing the same 17 updates to repeat. The bridge now remembers the acknowledged order until the requested order changes, ignores access-only changes and retries interrupted updates. It cannot force the catalog to display that order.
 
-The reading-history collector now recognizes the current reader’s events, including offline turns. A saved trace reproduced 48 of 48 turns. A log rotation race that could hide events for up to 15 minutes was fixed. Gaps without saved events cannot be reconstructed. These tools and their private data are outside kppfast.
+The reading-history collector now recognizes the current reader’s events, including offline turns. Replaying a saved trace preserved all 48 turns (25 forward, 23 back). A log rotation race that could hide events for up to 15 minutes was fixed. Gaps without saved events cannot be reconstructed. These tools and their private data are outside kppfast.
 
 ## Limits and rejected changes
 
 | Trial | Why it stopped |
 |---|---|
 | Force maximum CPU, change priorities, power the panel early or switch refresh modes | No repeatable gain worth the power or image risk. A fast page turn already spent about 370 ms of 450 ms refreshing the panel. |
-| Cut the long press to 400 ms | Three of eight highlights arrived late. |
+| Cut the long press to 400 ms | In five of eight trials the first display interrupt came later than the slowest 500 ms control (1,173 ms). |
 | Return to Library after 100 or 50 ms instead of 200 | Two updates instead of one. Completion moved from 914 to 1,107 or 1,074 ms. Closing Quick Settings at 40 ms also caused four or five updates. |
 | Draw 12 covers instead of 16 | About 20 ms saved but paging back could skip a row. |
 | Cache rounded button shapes | About 80 ms in one path. A window error could terminate the app. |

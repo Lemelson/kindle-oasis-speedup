@@ -49,7 +49,7 @@ The two stock runs predate page hashes. The validator can check timing, activity
 | + libkppcc: Amazon's cover cache 2 → 16 MB, kept across reboots | ≈0.41 s | X: 422/413/405, 421/413/404, 415/397/406 ms vs B 737/588/609, 635/600/594 |
 | + Amazon's whole-item cache 1 → 16 MB (`KPPCC_BOOK_MB=16`, mirrored) | 0.26–0.28 s on pages seen before, ≈0.42 s on a page's first ever visit | K: 409/269/258, 420/256/262, 415/254/254 ms vs X 426/408/408, 425/415/399; final config steady state 274/266/269, 268/263/276 ms |
 
-The first three rows come from earlier sessions whose raw runs are not reproduced here.
+This historical table preserves the original summaries. Use the [December recheck](#december-recheck) for the control and steady-state comparison. The raw archives stay private.
 Single candidates measured alone before combining: hot −22…−43 ms, side (with its own log drop) −40…−73 ms, db −26 ms;
 together with the log switch −140…−155 ms on new pages and −125…−160 ms on revisits, ~100 ms less process CPU per turn.
 Steady state with the item cache (final configuration): settle 263–276 ms, also for "fwd new" and straight after a

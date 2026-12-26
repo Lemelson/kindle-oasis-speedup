@@ -1,8 +1,10 @@
 # kppfast · Kindle Oasis 3
 
-**Faster page turns in the stock Kindle reader and Library.** kppfast also fixes a screen freeze when you turn the Oasis over during a touch and helps you select text across pages.
+**Speed up the stock Kindle reader and Library.** In airplane mode, turning a page after a pause took **534 ms instead of 818 ms**, including the E Ink refresh. kppfast also fixes a freeze when you rotate the screen during a touch and helps you select text across pages.
 
-**Tested on one Kindle Oasis 3** (10th generation, firmware **5.18.2**). Building requires your own device files, root access and an ARMv7 build environment. This project includes no jailbreak, firmware or ready-made installer image.
+**Tested on one Kindle Oasis 3** (10th generation, firmware **5.18.2**). You need an already jailbroken Oasis, your own device files and Docker with ARMv7 support. This project includes no jailbreak, firmware or ready-made installer image.
+
+**[Download the current source](https://github.com/Lemelson/kindle-oasis-speedup/archive/refs/heads/main.zip)** from `main`. The v1.0 archive predates the December changes.
 
 [Build and roll back](docs/REPRODUCE.md) · [December changes](CHANGELOG.md) · [Device tests](docs/DEVICE-TESTS.md) · [Battery study](docs/ENERGY.md) · [Testing tools](docs/TESTING.md)
 
@@ -23,7 +25,7 @@ With Wi-Fi off, a few seconds of reading were enough for the memory clock to dro
 
 ### How much faster is the Library?
 
-With Wi-Fi on and the **full cache configuration**, the app finished its work about **2.6× faster** on a page it had seen before. A first visit still needs to decode the covers. The starter configuration alone does not give this result.
+With Wi-Fi on and the [**full November configuration of ten libraries**](src/README.md), the app finished its work about **2.6× faster** on a page it had seen before. A first visit still needs to decode the covers. We have no comparable result for the starter set with just the cache library added.
 
 ![Library time to idle with Wi-Fi on. About 0.71 seconds without kppfast, about 0.42 seconds on a first visit with the full configuration and 0.26 to 0.28 seconds on a repeat visit.](docs/img/library-speed.svg)
 

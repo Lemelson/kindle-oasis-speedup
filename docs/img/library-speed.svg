@@ -16,7 +16,7 @@
   <path class="grid" d="M32 98H848 M260 113V268 M360 113V268 M460 113V268 M560 113V268 M660 113V268"/>
   <!-- Zero-based scale, 0.5 px/ms. Pale end segments mark the range of medians. -->
   <g class="label">
-    <text x="32" y="147">Off · revisit</text>
+    <text x="32" y="147">Stock · revisit</text>
     <text x="32" y="201">kppfast · first visit</text>
     <text x="32" y="255" class="green" font-weight="700">kppfast · revisit</text>
   </g>
