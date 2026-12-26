@@ -4,7 +4,7 @@
 
 **Tested on one Kindle Oasis 3** (10th generation, firmware **5.18.2**). You need an already jailbroken Oasis, your own device files and Docker with ARMv7 support. This project includes no jailbreak, firmware or ready-made installer image.
 
-**[Download the current source](https://github.com/Lemelson/kindle-oasis-speedup/archive/refs/heads/main.zip)** from `main`. The v1.0 archive predates the December changes.
+**[Download kppfast v1.1 source (ZIP)](https://github.com/Lemelson/kindle-oasis-speedup/archive/refs/tags/v1.1.zip)** · [Release notes](https://github.com/Lemelson/kindle-oasis-speedup/releases/tag/v1.1) · [Upgrading from v1.0](install/README.md#existing-installations)
 
 [Build and roll back](docs/REPRODUCE.md) · [December changes](CHANGELOG.md) · [Device tests](docs/DEVICE-TESTS.md) · [Battery study](docs/ENERGY.md) · [Testing tools](docs/TESTING.md)
 

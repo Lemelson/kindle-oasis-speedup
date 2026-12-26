@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Build and recovery](docs/REPRODUCE.md) · [How we test](docs/METHODOLOGY.md)
 
-## 25–26 December 2026
+## [v1.1](https://github.com/Lemelson/kindle-oasis-speedup/releases/tag/v1.1) · 26 December 2026
 
 ### Included in the public source
 
@@ -33,7 +33,7 @@
 - [November recheck](docs/RESULTS.md#december-recheck) — applied the stricter validator to archived Library runs. Kept the original study with its measurement definition.
 - [Rejected experiments](docs/DEVICE-TESTS.md#limits-and-rejected-changes) — removed an invalid Sort comparison, dropped a shape cache that could crash the app and kept refreshes that prevent stale pixels. No confirmed acceleration of a complete reboot.
 
-## November 2026
+## [v1.0](https://github.com/Lemelson/kindle-oasis-speedup/releases/tag/v1.0) · 19 November 2026
 
 - Added the [original acceleration libraries](src/README.md), guarded launcher, KUAL Safe mode, rollback and on-device benchmarks.
 - Enlarged and persisted the stock cover and finished-item caches. Measured the effect of each stage on [Library page turns](docs/RESULTS.md#library-page-turn-step-by-step).
