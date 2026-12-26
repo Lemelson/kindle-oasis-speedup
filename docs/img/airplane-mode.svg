@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Reading in airplane mode</title>
+  <desc id="desc">Median time in milliseconds from input to the last display interrupt on one Oasis 3. Book page 818 to 534 ms, Reader toolbar 901 to 601 ms, Word highlight 1180 to 755 ms, Library page 919 to 730 ms.</desc>
+  <style>
+    text { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; fill: #192532 }
+    .title {font-size:30px;font-weight:700} .note {font-size:18px;fill:#526274}
+    .label {font-size:21px;font-weight:600} .old,.new {font-size:20px;text-anchor:end;font-variant-numeric:tabular-nums}
+    .old {fill:#526274} .new {fill:#096c4b;font-weight:700}
+  </style>
+  <rect x="1" y="1" width="878" height="418" rx="16" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+  <text x="30" y="46" class="title">Reading in airplane mode</text>
+  <text x="30" y="78" class="note">One Oasis 3 · Median time from input to the end of the E Ink refresh</text>
+  <path d="M30 98H850 M240 140V384 M440 140V384 M640 140V384 M30 199H850 M30 264H850 M30 329H850" fill="none" stroke="#e0e6eb"/>
+  <text x="30" y="129" class="note">Action</text>
+  <text x="714" y="129" class="old">Before</text>
+  <text x="848" y="129" class="new">kppwake</text>
+  <!-- Each bar starts at zero. 0.32 SVG units per millisecond. -->
+  <g transform="translate(0 166)">
+    <text x="30" y="7" class="label">Book page</text>
+    <rect x="240" y="-16" width="261.76" height="13" rx="3" fill="#8496aa"/>
+    <rect x="240" y="3" width="170.88" height="13" rx="3" fill="#12855b"/>
+    <text x="714" y="7" class="old">818 ms</text>
+    <text x="848" y="7" class="new">534 ms</text>
+  </g>
+  <g transform="translate(0 231)">
+    <text x="30" y="7" class="label">Reader toolbar</text>
+    <rect x="240" y="-16" width="288.32" height="13" rx="3" fill="#8496aa"/>
+    <rect x="240" y="3" width="192.32" height="13" rx="3" fill="#12855b"/>
+    <text x="714" y="7" class="old">901 ms</text>
+    <text x="848" y="7" class="new">601 ms</text>
+  </g>
+  <g transform="translate(0 296)">
+    <text x="30" y="7" class="label">Word highlight</text>
+    <rect x="240" y="-16" width="377.60" height="13" rx="3" fill="#8496aa"/>
+    <rect x="240" y="3" width="241.60" height="13" rx="3" fill="#12855b"/>
+    <text x="714" y="7" class="old">1,180 ms</text>
+    <text x="848" y="7" class="new">755 ms</text>
+  </g>
+  <g transform="translate(0 361)">
+    <text x="30" y="7" class="label">Library page</text>
+    <rect x="240" y="-16" width="294.08" height="13" rx="3" fill="#8496aa"/>
+    <rect x="240" y="3" width="233.60" height="13" rx="3" fill="#12855b"/>
+    <text x="714" y="7" class="old">919 ms</text>
+    <text x="848" y="7" class="new">730 ms</text>
+  </g>
+</svg>

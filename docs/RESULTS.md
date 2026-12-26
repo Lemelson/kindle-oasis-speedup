@@ -1,6 +1,9 @@
-# Results
+# Library and selection results · November 2026
 
-All numbers: one Kindle Oasis 3, FW 5.18.2, the author's own library (~480 items), measured 18–19.11.2026.
+These measurements are from 18–19 November 2026 on one Kindle Oasis 3 with firmware 5.18.2 and about
+480 items in the author's library. The [December background activity study](ENERGY.md) used a different
+test and reports its results separately.
+
 Library page turn ("settle") = from the start of the injected key press until KPPMainApp's main and JS threads have
 been idle for 150 ms (end of the last busy sample; the e-ink refresh is not included, the ~60–76 ms of key injection
 is). **Median of 20 turns per phase**, interleaved A/B runs (baseline B and candidate N alternate: B N B N, or longer).
@@ -12,9 +15,27 @@ still be a cache hit), "fwd again" = revisit forward, "back" = revisit backward.
 5.18.2 file: it carried an unrelated modification (about 36 KB of data, outside every code region this project checks
 or patches; those regions are identical to stock, see `EXPECTED-HASHES.txt`, which lists the stock file).
 
-![Before and after](img/before-after.svg)
+## December recheck
+
+[Current device tests](DEVICE-TESTS.md) · [What the validator rejects](TESTING.md#what-the-validator-catches)
+
+After tightening validation we rechecked all 97 November archives. We excluded 26 runs, including one of three stock runs and one of two final post-reboot runs. The following accepted runs support the headline comparison. Values are **phase medians in milliseconds**, rounded to the nearest millisecond after excluding flagged turns. Read across a row to compare directions. A repeat visit means the last two columns.
+
+| Configuration | First forward pass | Back | Forward again |
+|---|---:|---:|---:|
+| Without kppfast, run 1 | 741 | 708 | 710 |
+| Without kppfast, run 2 | 747 | 717 | 707 |
+| Full configuration, warm run 1 | 274 | 269 | 266 |
+| Full configuration, warm run 2 | 268 | 276 | 263 |
+| Full configuration, warm cache after reboot | 276 | 260 | 264 |
+
+The two stock runs predate page hashes. The validator can check timing, activity and completeness there, but cannot reconstruct which covers were on screen. Both warm runs and the accepted reboot run have hashes. In three accepted runs starting with uncached items, the first forward medians were 409, 420 and 415 ms. The older charts below show the original November summary across phases.
+
+![Repeat visits and first visits to Library pages](img/library-speed.svg)
 
 ## Library page turn, step by step
+
+![Original November comparison](img/before-after.svg)
 
 ![timeline](img/page-turn-timeline.svg)
 
@@ -71,11 +92,10 @@ main thread 6–7 ticks (60–70 ms) instead of 18–19.
 - Result (first version of `libkppgrip`): release delivered in every run (3/3 with the stock 1000 ms hold, 6/6 full
   gestures with 700 ms); page turn 935–1068 ms after reaching the corner with 700 ms; selection bar 369–569 ms after
   lifting. Library A/B with both: neutral.
-- **These results were measured with the first version, which is `src/kppgrip/kppgrip.c`.** The later, hardened
+- **These results used the original polling version.** The December build of [kppgrip.c](../src/kppgrip/kppgrip.c) retains its gesture handling and [changes the watchdog](ENERGY.md#what-changed-on-the-test-device). The later, hardened
   rewrite (`src/kppgrip/kppgrip-v2-experimental.c`: reader-window gate, crash-safe restore, no polling) passed its 41
   unit checks but failed its first device test: the release arrived, yet there was no page turn and no selection bar
-  in the first two full gestures, so the device went back to the first version. Treat the v2 source as experimental
-  and untested on a device.
+  in the first two full gestures, so the device went back to the first version. The v2 source remains experimental.
 
 ## Parity
 
@@ -110,7 +130,9 @@ main thread 6–7 ticks (60–70 ms) instead of 18–19.
 | book open: run non-display Java listeners after the page is shown | built, never validated on the device (expected −10–12 %) |
 | wake from sleep: one full refresh instead of two | not done; ~0.45 s faster but may leave ghosting of the screensaver cover |
 
-### Measured but unchanged
+### Measured but unchanged in November
+
+This section predates the [airplane-mode and suspend tests](DEVICE-TESTS.md). The November wake timing does not measure an RTC alarm to first refresh after real suspend.
 
 ![Measured and left as stock](img/unchanged.svg)
 

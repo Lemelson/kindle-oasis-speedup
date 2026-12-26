@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 416" width="880" height="416" role="img" aria-labelledby="title desc">
+  <title id="title">Activity during four Home and Library round trips per run</title>
+  <desc id="desc">The two runs before the change logged 2,338 and 2,297 application lines and 81 and 72 local cover rejections. After the change they logged 515 and 469 lines and zero rejections. The device was charging throughout.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #192532 }
+    .head { font-size: 29px; font-weight: 700 }
+    .note { font-size: 17px; fill: #526274 }
+    .col { font-size: 18px; font-weight: 600 }
+    .label { font-size: 20px; font-weight: 500 }
+    .value { font-size: 21px; text-anchor: end; font-weight: 700 }
+    .green { fill: #096c4b }
+    .rule { stroke: #e0e6eb; stroke-width: 1 }
+  </style>
+  <rect x="1" y="1" width="878" height="414" rx="16" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+  <text x="32" y="47" class="head">Background activity</text>
+  <text x="32" y="77" class="note">Each run included four round trips between Home and Library.</text>
+  <path class="rule" d="M32 98H848 M32 239H848 M32 349H848"/>
+  <g class="col">
+    <text x="32" y="132">Run</text>
+    <text x="262" y="132">App log lines</text>
+    <text x="595" y="132">Local cover rejections</text>
+  </g>
+  <g class="label">
+    <text x="32" y="178">Before · 1</text>
+    <text x="32" y="220">Before · 2</text>
+    <text x="32" y="278" class="green">After restart</text>
+    <text x="32" y="320" class="green">After warm-up</text>
+  </g>
+  <!-- Each column starts at zero. Log lines use 0.09 px/line, rejections use 2.4 px/event. -->
+  <g fill="#65788c">
+    <rect x="262" y="161" width="210.42" height="20" rx="3"/>
+    <rect x="262" y="203" width="206.73" height="20" rx="3"/>
+    <rect x="595" y="161" width="194.4" height="20" rx="3"/>
+    <rect x="595" y="203" width="172.8" height="20" rx="3"/>
+  </g>
+  <g fill="#12855b">
+    <rect x="262" y="261" width="46.35" height="20" rx="3"/>
+    <rect x="262" y="303" width="42.21" height="20" rx="3"/>
+  </g>
+  <g class="value">
+    <text x="552" y="178">2,338</text><text x="848" y="178">81</text>
+    <text x="552" y="220">2,297</text><text x="848" y="220">72</text>
+    <text x="552" y="278" class="green">515</text><text x="848" y="278" class="green">0</text>
+    <text x="552" y="320" class="green">469</text><text x="848" y="320" class="green">0</text>
+  </g>
+  <text x="32" y="387" class="note">Separate scales · Kindle on charge throughout · Battery life remains unmeasured</text>
+</svg>

@@ -1,4 +1,6 @@
-# How the results were reproduced
+# Build, install and roll back kppfast
+
+[Overview](../README.md) · [Installer behavior](../install/README.md) · [Test guide](TESTING.md) · [Switch reference](../src/README.md)
 
 > **Disclaimer.** Educational and research documentation of the author's personal experiments on their own device.
 > This page records how the author built, installed and measured the code, for transparency. It is not a
@@ -22,8 +24,8 @@
 - A Kindle Oasis 3, FW 5.18.2, that **you have already jailbroken yourself** with root shell access (SSH or USB
   network) and KUAL. This project does not provide or link jailbreak tools; how the author's device was prepared is recorded in
   [DEVICE-SETUP](DEVICE-SETUP.md).
-- A computer with Docker (the build runs in an `linux/arm/v7` container under QEMU) and Python 3.
-- `ssh` access configured under a host alias; the scripts use `KINDLE=<alias>` (default `kindle`).
+- A computer with Docker (the build runs in a `linux/arm/v7` container under QEMU) and Python 3.
+- SSH configured under a root shell alias. Examples use `kindle`. Use your own alias in both the host commands and the `KINDLE` variable.
 
 ### 1. Collect your own device files (private, never commit)
 
@@ -37,12 +39,11 @@ For `libkpphot` you also need the binaries it patches (names in `tools/genbytes.
 
 ### 2. Check that your firmware matches
 
-    python3 -I tools/genbytes.py --hash ~/kindle-private/syms > my-hashes.txt
-    diff my-hashes.txt docs/EXPECTED-HASHES.txt && echo "identical binaries"
+    python3 -I tools/genbytes.py --hash ~/kindle-private/syms > ~/kindle-private/my-hashes.txt
+    diff ~/kindle-private/my-hashes.txt docs/EXPECTED-HASHES.txt && echo "identical binaries"
 
 This is the hash-only variant: it writes no firmware bytes. `EXPECTED-HASHES.txt` lists the stock 5.18.2 files. If
-anything differs, stop: the offsets in this project do not apply to your binaries, and the runtime checks would refuse
-every patch anyway. (On the author's device `KPPMainAppV2` itself had a different sha256 because of an unrelated
+anything differs, stop: the offsets in this project do not apply to your binaries, and individual runtime checks cover only their own sites. (On the author's device `KPPMainAppV2` itself had a different sha256 because of an unrelated
 modification outside all checked regions; its region hashes were identical.)
 
 ### 3. Build
@@ -51,47 +52,49 @@ modification outside all checked regions; its region hashes were identical.)
     KLIBS=~/kindle-private/klibs HOTBYTES=~/kindle-private/hot_bytes.h ./build.sh test
 
 `./build.sh` builds the `kppbuild` image from `docker/Dockerfile` (Debian bookworm armhf + gcc) on first use, builds
-every `lib*.so` + `kinject` into `out/`, and `test` also runs the unit tests (grip, cover cache, I/O) that need no
-device. Without `HOTBYTES` everything except `libkpphot.so` builds. Manual toolchain notes: any armv7 hard-float
+the libraries, `kppwake`, `xrotfix` and `kinject` into `out/`, and `test` also runs the unit tests (experimental grip v2, cover cache and I/O) without a physical device. Without `HOTBYTES` everything except `libkpphot.so` builds. Manual toolchain notes: any armv7 hard-float
 gcc works if you pass `-march=armv7-a -mfpu=neon -mfloat-abi=hard -nostdlib` and link against the device's
 `libc.so.6`/`libpthread.so.0` (see `scripts/build-in-container.sh` for the exact flags per library);
 check with `readelf -V` that no `GLIBC_` version above 2.20 is referenced.
 
-### 4. Install the launcher with the first libraries
+### 4. Install the starter configuration
+
+For a **first install** only. Read the [upgrade notes](../install/README.md#existing-installations) if kppfast is already present. The installer changes one line in the startup job. It checks the firmware build and accepts only known stock or kppfast job hashes.
 
     LIBS="libkppfs.so libkppx11.so" sh scripts/make-payload.sh
-    scp -r out/payload kindle:/mnt/us/kppfast-payload
-    ssh kindle 'sh /mnt/us/kppfast-payload/install.sh && sh /var/local/kppfast/check.sh'
+    ssh kindle 'test ! -e /mnt/us/kppfast-payload' && scp -r out/payload kindle:/mnt/us/kppfast-payload
 
-`install.sh` refuses unless the firmware is 5.18.2 and `/etc/upstart/kppmainapp.conf` is exactly the stock job
-(by sha256). It adds one line to that job and puts everything else into `/var/local/kppfast`. See `install/README.md`.
+Stop if either command fails. Use a fresh transfer directory to avoid mixing payloads. Inspect [env.default](../install/env.default) before packaging. The two libraries are only part of the default configuration. The launcher also enables input wake, the rotation fix and read-ahead. To omit a helper's effect, set its switch to 0 **before** generating the payload. Editing files after packaging breaks checksums.
+
+    ssh kindle 'sh /mnt/us/kppfast-payload/install.sh'
+
+Check the installer output for success. Reboot the reader, wait until Home or Library responds and the app has run at least 60 seconds, then check the **running** process.
+
+    ssh kindle 'sh /var/local/kppfast/check.sh'
+
+Look for the expected mapped libraries, `kppwake` PID, `xrotfix` status and `RESULT: OK`. A deliberate stock launch can also be healthy. A check immediately after copying files cannot confirm activation.
 
 ### 5. Enable switches one at a time
 
-    KINDLE=kindle sh bench/device-addlib.sh out/libkppmalloc.so                # copy + register its sha256
-    ssh kindle 'sh /var/local/kppfast/kppfast-ctl.sh all --no-restart'          # preload every library in lib/
-    ssh kindle 'sh /var/local/kppfast/kppfast-ctl.sh set KPPMALLOC=1'           # set the switch and restart
+Example for a starter install with the two default libraries, from a computer with the built files. On a customized setup, `all` will select **every** installed library. Review the directory first.
 
-`install/env.default` already sets the `libkppfs`/`libkppx11` switches. Order that worked here: fs + x11 → malloc +
-img → hot (each `KPPHOT_*` separately) → side → db → log → cc (`KPPCC=1`, then `KPPCC_CAP_MB=16`, then
-`KPPCC_BOOK_MB=16 KPPCC_BOOK=1`) → grip. `bench/device-baseline.sh` writes the full measured configuration to the
-device (read it first; it expects all ten libraries and the bench helpers in `/var/local/kpp2`).
+    KINDLE=kindle sh bench/device-addlib.sh out/libkppmalloc.so
+    ssh kindle 'sh /var/local/kppfast/kppfast-ctl.sh all --no-restart'
+    ssh kindle 'sh /var/local/kppfast/kppfast-ctl.sh set KPPMALLOC=1'
 
-Two notes on that configuration: `KPPSIDE_WEBLAB=1` stops the app's A/B-experiment ("weblab") exposure records from
-being passed on (see the README, "Amazon services and telemetry"); leave it off if you do not want to change what
-the device reports. `KPPGRIP=1` was measured with `src/kppgrip/kppgrip.c` (v1); `kppgrip-v2-experimental.c` failed its first
-device test (see RESULTS).
+Check each command before continuing. The last command restarts the interface. Wait for it to settle and repeat the status check. Use the same pattern to add a chosen library and set its flags. Stage multiple flags with `--no-restart` before the final one. Close the reader before restarting.
 
-### 6. Measure (A/B)
+| Goal | Library and settings |
+|---|---|
+| Persist both Library caches | `libkppcc.so` with `KPPCC=1`, `KPPCC_CAP_MB=16`, `KPPCC_BOOK_MB=16`, `KPPCC_BOOK=1`. Allow space for the mirrors on flash. |
+| Restore finger lift at the page edge | `libkppgrip.so` with `KPPGRIP=1`. The build uses the event-driven watchdog. The optional 700 ms edge hold also needs `libkpphot.so` with `KPPHOT_RSEL_EDGE=700`. |
+| Limit two repeated task messages | `libkpplog.so` with `KPPENERGYLOG=1`. This works independently of the broader `KPPLOG=1` rule. |
 
-    KINDLE=kindle sh bench/device-lock.sh acquire me
-    B="all:PRE=libkppfs.so,libkppx11.so"; N="all:KPPMALLOC=1:PRE=libkppfs.so,libkppx11.so,libkppmalloc.so"
-    MODES="$B $N $B $N" REPS=2 TURNS=20 sh bench/ab-run.sh
-    python3 bench/compare.py runs/kpp-bench-*
-    sh bench/device-lock.sh release me
+The [November measurements](RESULTS.md) used ten libraries in combination. The [source table](../src/README.md) gives their settings. The historical `bench/device-baseline.sh` overwrites the environment and preload list, omits the December settings and assumes private bench helpers. Do not use it to upgrade. One historical option, `KPPSIDE_WEBLAB=1`, suppresses experiment exposure records. Leave it off to keep the original reporting.
 
-The bench needs a Library with enough items for 20+ pages and injects key presses (`kinject`). A gain counts only if
-it repeats in both rounds of the interleaved run. Details: [METHODOLOGY.md](METHODOLOGY.md).
+### 6. Measure
+
+Run `sh bench/selftest.sh` on the host. The [test guide](TESTING.md) explains the current-installation runner, startup limits and validation. Its Library timing ends at app idle over SSH with Wi-Fi on. The [airplane-mode study](DEVICE-TESTS.md#reading-in-airplane-mode) used a separate device-side display probe. That probe is outside the public payload.
 
 ### 7. Verify screens
 
@@ -100,10 +103,9 @@ status bar (rows 0–90), compare pixel by pixel. Keep these screenshots private
 
 ### 8. Roll back
 
-- Instantly, without a computer: KUAL → "Safe mode" → accelerator off (install `safemode/extension` as a KUAL
-  extension first).
-- Over USB: create an empty file `DISABLE_KPPFAST` in the root of the Kindle drive and restart.
-- Completely: `ssh kindle 'sh /var/local/kppfast/rollback.sh --restart'` (stock upstart job back, directory removed).
+- In KUAL, choose **Safe mode → Turn the Library accelerator off and reboot**. This requires the [Safe mode extension](../safemode/extension/) to be installed separately.
+- Or create an empty `DISABLE_KPPFAST` in the root of the Kindle USB drive (`/mnt/us/DISABLE_KPPFAST` on the device) and reboot.
+- For removal, run `ssh kindle 'sh /var/local/kppfast/rollback.sh'`. Check that it reports the stock job restored or already stock. If the job is unknown, the script leaves it alone. Reboot to clear the running Xorg change and storage settings. This affects kppfast only. Separately installed extensions and backups remain.
 
 ### Java / Hermes
 

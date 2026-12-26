@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 350" width="880" height="350" role="img" aria-labelledby="title desc">
+  <title id="title">Time to idle on a Library page turn</title>
+  <desc id="desc">On one Kindle Oasis 3, a Library turn took 707 to 717 milliseconds on repeat visits without kppfast. With kppfast it took about 420 milliseconds on a first visit and 263 to 276 on a repeat visit. Times exclude the e-ink refresh.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #192532 }
+    .head { font-size: 29px; font-weight: 700 }
+    .note { font-size: 17px; fill: #526274 }
+    .label { font-size: 20px; font-weight: 500 }
+    .value { font-size: 22px; text-anchor: end; font-weight: 700 }
+    .green { fill: #096c4b }
+    .grid { stroke: #e0e6eb; stroke-width: 1 }
+  </style>
+  <rect x="1" y="1" width="878" height="348" rx="16" fill="#fff" stroke="#d1d9e0" stroke-width="1.5"/>
+  <text x="32" y="47" class="head">Library page turns</text>
+  <text x="32" y="77" class="note">Wi-Fi on · Time to idle in the app · Excludes the E Ink refresh</text>
+  <path class="grid" d="M32 98H848 M260 113V268 M360 113V268 M460 113V268 M560 113V268 M660 113V268"/>
+  <!-- Zero-based scale, 0.5 px/ms. Pale end segments mark the range of medians. -->
+  <g class="label">
+    <text x="32" y="147">Off · revisit</text>
+    <text x="32" y="201">kppfast · first visit</text>
+    <text x="32" y="255" class="green" font-weight="700">kppfast · revisit</text>
+  </g>
+  <rect x="260" y="128" width="358.5" height="24" rx="3" fill="#cdd7e1"/>
+  <path d="M260 128H613.5V152H260Z" fill="#65788c"/>
+  <rect x="260" y="182" width="210" height="24" rx="3" fill="#3775bd"/>
+  <rect x="260" y="236" width="138" height="24" rx="3" fill="#92cfb1"/>
+  <path d="M260 236H391.5V260H260Z" fill="#12855b"/>
+  <g class="value">
+    <text x="848" y="148">707–717 ms</text>
+    <text x="848" y="202">≈420 ms</text>
+    <text x="848" y="256" class="green">263–276 ms</text>
+  </g>
+  <path class="grid" d="M32 285H848"/>
+  <text x="32" y="323" class="note">Oasis 3 · Firmware 5.18.2</text>
+  <text x="848" y="323" class="value green">≈2.6× faster on repeat visits</text>
+</svg>
